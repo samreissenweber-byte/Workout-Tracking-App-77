@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Weighted Pull-up & Dip Tracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14181c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="chart.umd.js"></script>
+<style>
+:root{--bg:#e9ecee;--surface:#fff;--text:#14181c;--muted:#5b6670;--line:#d3d9de;--pull:#2456d6;--dip:#c27a00;--danger:#b42318;--ink:#14181c;--ink-text:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101316;--surface:#1a1f24;--text:#eef1f3;--muted:#9aa5ae;--line:#2d353c;--pull:#6f97ff;--dip:#f0b040;--danger:#ff8a7a;--ink:#eef1f3;--ink-text:#101316;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101316;--surface:#1a1f24;--text:#eef1f3;--muted:#9aa5ae;--line:#2d353c;--pull:#6f97ff;--dip:#f0b040;--danger:#ff8a7a;--ink:#eef1f3;--ink-text:#101316;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Barlow,system-ui,Roboto,"Noto Sans","DejaVu Sans",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 2.4rem/1 "Barlow Condensed",Impact,sans-serif;margin:8px 0 4px;letter-spacing:.01em}
+h2{font:700 1.4rem/1.1 "Barlow Condensed",Impact,sans-serif;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--text);padding:8px 14px;font:600 .95rem Barlow,sans-serif;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--ink-text)}
+label{font-size:.85rem;color:var(--muted);display:block;margin-bottom:2px}
+input[type=number],input[type=date]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:500 1rem Barlow,sans-serif}
+input:focus-visible,button:focus-visible{outline:2px solid var(--pull);outline-offset:2px}
+.sets{display:grid;gap:8px;margin:14px 0}
+.set{display:grid;grid-template-columns:28px 1fr 1fr 36px;gap:8px;align-items:end}
+.set .n{color:var(--muted);font-weight:600;padding-bottom:10px;text-align:center}
+.x{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;height:40px;cursor:pointer;font-size:1.1rem}
+.btn{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:9px 14px;font:600 .95rem Barlow,sans-serif;cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--ink-text);border-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.stat{border-left:4px solid var(--line);padding:2px 0 2px 10px}
+.stat.p{border-color:var(--pull)}.stat.d{border-color:var(--dip)}
+.stat b{display:block;font:700 1.7rem/1.1 "Barlow Condensed",Impact,sans-serif}
+.stat span{color:var(--muted);font-size:.85rem}
+.chartbox{position:relative;height:300px}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.tag{flex:none;width:76px;font-weight:600;padding-left:8px;border-left:4px solid var(--pull)}
+.tag.dip{border-color:var(--dip)}
+.tag small{display:block;color:var(--muted);font-weight:400}
+.detail{flex:1;min-width:0}
+.detail small{color:var(--muted)}
+.empty{color:var(--muted);margin:0}
+.toast{min-height:1.2em;color:var(--muted);font-size:.9rem;margin-top:8px}
+h1,h2,.stat b{font-family:"Barlow Condensed","Roboto Condensed","Liberation Sans Narrow","Arial Narrow",sans-serif}
+button,input,textarea{touch-action:manipulation}
+input[type=number],input[type=date]{min-height:44px}
+.seg button,.btn{min-height:44px}
+.x{height:44px;min-width:44px}
+.set{grid-template-columns:28px 1fr 1fr 44px}
+textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:500 1rem Barlow,system-ui,Roboto,"Noto Sans",sans-serif;resize:vertical}
+textarea:focus-visible{outline:2px solid var(--pull);outline-offset:2px}
+.log li.day{display:block}
+.dayhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.dayhead small{color:var(--muted)}
+.ex{display:flex;gap:10px;align-items:center;justify-content:space-between;border-left:4px solid var(--pull);padding:2px 0 2px 10px;margin:6px 0}
+.ex.dip{border-color:var(--dip)}
+.wn{margin:8px 0 0;color:var(--muted);font-size:.95rem;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Weighted pull-ups &amp; dips</h1>
+  <p class="sub">Log your sets, watch the added weight climb.</p>
+  <p class="sub" role="status" style="margin:-12px 0 16px;font-size:.85rem"><span id="sync"></span></p>
+
+  <section aria-labelledby="logh">
+    <h2 id="logh">Log a workout</h2>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Exercise">
+        <button data-ex="pullup" aria-pressed="true">Pull-up</button>
+        <button data-ex="dip" aria-pressed="false">Dip</button>
+      </div>
+      <div style="width:160px"><label for="date">Date</label><input type="date" id="date"></div>
+    </div>
+    <div class="sets" id="sets"></div>
+    <div style="margin-bottom:14px"><label for="wnote">Workout notes (optional)</label><textarea id="wnote" rows="2" maxlength="500" placeholder="How did it feel? Grip, tempo, belt setup…"></textarea></div>
+    <div class="row">
+      <button class="btn" id="addSet">Add set</button>
+      <button class="btn primary" id="save">Save workout</button>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </section>
+
+  <section aria-labelledby="progh">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px">
+      <h2 id="progh" style="margin:0">Progress</h2>
+      <div class="seg" role="group" aria-label="Chart metric">
+        <button data-metric="vol" aria-pressed="true">Volume</button>
+        <button data-metric="top" aria-pressed="false">Top set</button>
+        <button data-metric="e1rm" aria-pressed="false">Est. 1RM</button>
+      </div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="chartbox"><canvas id="chart" role="img" aria-label="Progress chart of added weight over time"></canvas></div>
+    <p class="sub" id="note" style="margin:10px 0 0;font-size:.85rem"></p>
+  </section>
+
+  <section aria-labelledby="histh">
+    <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 id="histh" style="margin:0">History</h2><div class="row"><button class="btn" id="export">Export backup</button><button class="btn" id="importBtn">Import backup</button><input type="file" id="import" accept=".json,application/json" hidden></div></div>
+    <ul class="log" id="log"></ul>
+  </section>
+</main>
+
+<script>
+(function(){
+  var KEY = 'weighted-tracker-v1';
+  var NAMES = {pullup:'Pull-up', dip:'Dip'};
+  var METRICS = {
+    top:{label:'Top set added weight', note:'Heaviest added weight you used in a session.'},
+    e1rm:{label:'Estimated 1RM (added weight)', note:'Epley estimate: weight × (1 + reps ÷ 30), best set of the session.'},
+    vol:{label:'Total volume', note:'Added weight × reps, summed over all sets in a session.'}
+  };
+  var state = {unit:'kg', sessions:[], deleted:[]};
+  var ui = {ex:'pullup', metric:'vol', rows:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]};
+  var chart = null;
+
+  try { var raw = localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && Array.isArray(p.sessions)) state = p; } } catch(e){}
+  state.unit = 'kg';
+  if (!Array.isArray(state.deleted)) state.deleted = [];
+  function localSave(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+  function persist(){ localSave(); syncUp(); }
+
+  var $ = function(id){ return document.getElementById(id); };
+  function today(){ var d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+  $('date').value = today();
+  function fmt(n){ return Math.round(n*10)/10; }
+  function convert(w, from, to){ return from === to ? w : (from === 'kg' ? w*2.20462 : w/2.20462); }
+
+  function metricOf(s, m){
+    if (m === 'top') return Math.max.apply(null, s.sets.map(function(x){return x.w;}));
+    if (m === 'e1rm') return Math.max.apply(null, s.sets.map(function(x){return x.w*(1+x.r/30);}));
+    return s.sets.reduce(function(a,x){return a + x.w*x.r;}, 0);
+  }
+  function val(s, m){ return convert(metricOf(s, m), s.unit, state.unit); }
+
+  function renderRows(){
+    var box = $('sets'); box.innerHTML = '';
+    ui.rows.forEach(function(row, i){
+      var d = document.createElement('div'); d.className = 'set';
+      d.innerHTML = '<div class="n">'+(i+1)+'</div>'+
+        '<div><label for="w'+i+'">Added weight ('+state.unit+')</label><input type="number" id="w'+i+'" inputmode="decimal" min="0" step="0.5" value="'+row.w+'"></div>'+
+        '<div><label for="r'+i+'">Reps</label><input type="number" id="r'+i+'" inputmode="numeric" min="1" step="1" value="'+row.r+'"></div>'+
+        '<button class="x" aria-label="Remove set '+(i+1)+'">×</button>';
+      d.querySelector('#w'+i).oninput = function(e){ row.w = e.target.value; };
+      d.querySelector('#r'+i).oninput = function(e){ row.r = e.target.value; };
+      d.querySelector('.x').onclick = function(){ if (ui.rows.length > 1) { ui.rows.splice(i,1); renderRows(); } };
+      box.appendChild(d);
+    });
+  }
+
+  function sessionsFor(ex){
+    return state.sessions.filter(function(s){return s.ex === ex;}).sort(function(a,b){return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id;});
+  }
+
+  function renderStats(){
+    var h = '';
+    ['pullup','dip'].forEach(function(ex){
+      var list = sessionsFor(ex), cls = ex === 'pullup' ? 'p' : 'd';
+      if (!list.length) { h += '<div class="stat '+cls+'"><b>–</b><span>'+NAMES[ex]+': no sessions yet</span></div>'; return; }
+      var best = Math.max.apply(null, list.map(function(s){return val(s,'top');}));
+      var e = Math.max.apply(null, list.map(function(s){return val(s,'e1rm');}));
+      h += '<div class="stat '+cls+'"><b>+'+fmt(best)+' '+state.unit+'</b><span>'+NAMES[ex]+' best set · '+list.length+' session'+(list.length>1?'s':'')+'</span></div>';
+      h += '<div class="stat '+cls+'"><b>+'+fmt(e)+' '+state.unit+'</b><span>'+NAMES[ex]+' est. 1RM</span></div>';
+    });
+    $('stats').innerHTML = h;
+  }
+
+  function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+  function renderChart(){
+    var dates = Array.from(new Set(state.sessions.map(function(s){return s.date;}))).sort();
+    var m = ui.metric;
+    function series(ex){
+      return dates.map(function(d){
+        var same = sessionsFor(ex).filter(function(s){return s.date === d;});
+        if (!same.length) return null;
+        var vs = same.map(function(s){return val(s,m);});
+        return fmt(m === 'vol' ? vs.reduce(function(a,b){return a+b;},0) : Math.max.apply(null, vs));
+      });
+    }
+    var tc = css('--muted'), lc = css('--line');
+    var ds = [
+      {label:'Pull-up', data:series('pullup'), borderColor:css('--pull'), backgroundColor:css('--pull'), tension:.25, spanGaps:true, pointRadius:4, borderWidth:2.5},
+      {label:'Dip', data:series('dip'), borderColor:css('--dip'), backgroundColor:css('--dip'), tension:.25, spanGaps:true, pointRadius:4, borderWidth:2.5, borderDash:[6,4]}
+    ];
+    var cfg = {type:'line', data:{labels:dates, datasets:ds}, options:{
+      responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+      plugins:{legend:{labels:{color:tc, usePointStyle:true}}, tooltip:{callbacks:{label:function(c){return c.dataset.label+': +'+c.parsed.y+' '+state.unit;}}}},
+      scales:{
+        x:{ticks:{color:tc}, grid:{color:lc}},
+        y:{beginAtZero:true, ticks:{color:tc}, grid:{color:lc}, title:{display:true, text:METRICS[m].label+' ('+(m==='vol'?state.unit+' × reps':state.unit)+')', color:tc}}
+      }}};
+    if (chart) chart.destroy();
+    if (!dates.length) { chart = null; var c = $('chart'); c.getContext('2d').clearRect(0,0,c.width,c.height); }
+    else chart = new Chart($('chart'), cfg);
+    $('note').textContent = dates.length ? METRICS[m].note : 'Save your first workout to start the chart.';
+  }
+
+  function esc(t){ return String(t).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function fmtDate(d){ try { return new Date(d+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'}); } catch(e){ return d; } }
+
+  function renderLog(){
+    var days = {};
+    state.sessions.forEach(function(s){ (days[s.date] = days[s.date] || []).push(s); });
+    var dates = Object.keys(days).sort().reverse();
+    if (!dates.length) { $('log').innerHTML = '<li><p class="empty">No workouts logged yet.</p></li>'; return; }
+    $('log').innerHTML = '';
+    dates.forEach(function(d){
+      var group = days[d].sort(function(a,b){return a.id - b.id;});
+      var total = group.reduce(function(a,s){return a + val(s,'vol');}, 0);
+      var h = '<div class="dayhead"><b>'+fmtDate(d)+'</b><small>Total volume '+fmt(total)+' kg × reps</small></div>';
+      group.forEach(function(s){
+        var sets = s.sets.map(function(x){ return '+'+fmt(convert(x.w,s.unit,'kg'))+' × '+x.r; }).join(', ');
+        h += '<div class="ex'+(s.ex==='dip'?' dip':'')+'"><div class="detail"><strong>'+NAMES[s.ex]+'</strong> '+sets+'</div>'+
+          '<button class="x" data-id="'+s.id+'" aria-label="Delete '+NAMES[s.ex]+' entry">×</button></div>';
+      });
+      var noted = group.filter(function(s){return s.note;});
+      noted.forEach(function(s){
+        h += '<p class="wn">'+(noted.length > 1 ? esc(NAMES[s.ex])+': ' : '')+esc(s.note)+'</p>';
+      });
+      var li = document.createElement('li'); li.className = 'day'; li.innerHTML = h;
+      li.querySelectorAll('.x').forEach(function(b){
+        b.onclick = function(){
+          state.sessions.forEach(function(x){ if (String(x.id) === b.dataset.id) state.deleted.push(x.id); });
+          state.sessions = state.sessions.filter(function(x){return String(x.id) !== b.dataset.id;});
+          persist(); renderAll();
+        };
+      });
+      $('log').appendChild(li);
+    });
+  }
+
+  function renderAll(){ renderStats(); renderChart(); renderLog(); }
+
+  function pressed(sel, attr, v){
+    document.querySelectorAll(sel).forEach(function(b){ b.setAttribute('aria-pressed', b.dataset[attr] === v ? 'true' : 'false'); });
+  }
+
+  document.querySelectorAll('[data-ex]').forEach(function(b){ b.onclick = function(){ ui.ex = b.dataset.ex; pressed('[data-ex]','ex',ui.ex); }; });
+  document.querySelectorAll('[data-metric]').forEach(function(b){ b.onclick = function(){ ui.metric = b.dataset.metric; pressed('[data-metric]','metric',ui.metric); renderChart(); }; });
+
+  $('addSet').onclick = function(){
+    var last = ui.rows[ui.rows.length-1] || {w:'',r:''};
+    ui.rows.push({w:last.w, r:last.r}); renderRows();
+  };
+
+  $('save').onclick = function(){
+    var date = $('date').value, sets = [];
+    ui.rows.forEach(function(r){
+      var w = parseFloat(r.w), n = parseInt(r.r, 10);
+      if (!isNaN(w) && w >= 0 && n > 0) sets.push({w:w, r:n});
+    });
+    if (!date) { $('toast').textContent = 'Pick a date first.'; return; }
+    if (!sets.length) { $('toast').textContent = 'Enter added weight and reps for at least one set. Use 0 for bodyweight.'; return; }
+    state.sessions.push({id:Date.now(), date:date, ex:ui.ex, unit:'kg', sets:sets, note:$('wnote').value.trim()});
+    persist();
+    ui.rows = [{w:'',r:''},{w:'',r:''},{w:'',r:''}]; $('wnote').value = '';
+    renderRows(); renderAll();
+    $('toast').textContent = 'Saved ' + NAMES[ui.ex] + ' workout with ' + sets.length + ' set' + (sets.length>1?'s':'') + '.';
+  };
+
+  renderRows(); renderAll();
+
+  /* ---- Merge helpers (union by id, minus deleted ids) ---- */
+  function setStatus(t){ $('sync').textContent = t; }
+  function validSession(s){
+    return !!s && typeof s.id === 'number' && (s.ex === 'pullup' || s.ex === 'dip') && typeof s.date === 'string' &&
+      Array.isArray(s.sets) && s.sets.length > 0 &&
+      s.sets.every(function(x){ return x && typeof x.w === 'number' && typeof x.r === 'number'; });
+  }
+  function mergeData(a, b){
+    var del = new Set((a.deleted || []).concat(b.deleted || []));
+    var seen = {}, out = [];
+    (a.sessions || []).concat(b.sessions || []).forEach(function(s){
+      if (!validSession(s) || del.has(s.id) || seen[s.id]) return;
+      seen[s.id] = 1; out.push(s);
+    });
+    return {sessions:out, deleted:Array.from(del)};
+  }
+  try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){}); } catch(e){}
+
+  /* ---- Option A: backup file export / import ---- */
+  function syncUp(){}
+  $('export').onclick = function(){
+    var blob = new Blob([JSON.stringify({sessions:state.sessions, deleted:state.deleted}, null, 2)], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'weighted-tracker-' + today() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    setStatus('Backup file created.');
+  };
+  $('importBtn').onclick = function(){ $('import').click(); };
+  $('import').onchange = function(e){
+    var f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    f.text().then(function(t){
+      var d = JSON.parse(t);
+      if (!d || !Array.isArray(d.sessions)) throw new Error('bad');
+      var before = state.sessions.length;
+      var m = mergeData(state, {sessions:d.sessions, deleted:Array.isArray(d.deleted) ? d.deleted : []});
+      state.sessions = m.sessions; state.deleted = m.deleted;
+      localSave(); renderAll();
+      setStatus('Imported. ' + Math.max(0, state.sessions.length - before) + ' new entries added.');
+    }).catch(function(){ setStatus('That file isn\u2019t a valid backup.'); });
+  };
+  setStatus('Saved on this device. Use Export backup to keep a copy or move to another device.');
+
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderChart);
+})();
+</script>
+</body>
+</html>
